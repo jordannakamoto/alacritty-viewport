@@ -849,6 +849,10 @@ impl<'a, N: Notify + 'a, T: EventListener> input::ActionContext<T> for ActionCon
         self.terminal
     }
 
+    fn viewport_renderer_mut(&mut self) -> Option<&mut crate::renderer::viewport::ViewportRenderer> {
+        Some(self.display.viewport_renderer_mut())
+    }
+
     fn spawn_new_instance(&mut self) {
         let mut env_args = env::args();
         let alacritty = env_args.next().unwrap();

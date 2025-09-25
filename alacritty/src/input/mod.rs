@@ -96,6 +96,7 @@ pub trait ActionContext<T: EventListener> {
     fn display(&mut self) -> &mut Display;
     fn terminal(&self) -> &Term<T>;
     fn terminal_mut(&mut self) -> &mut Term<T>;
+    fn viewport_renderer_mut(&mut self) -> Option<&mut crate::renderer::viewport::ViewportRenderer> { None }
     fn spawn_new_instance(&mut self) {}
     #[cfg(target_os = "macos")]
     fn create_new_window(&mut self, _tabbing_id: Option<String>) {}
@@ -814,12 +815,21 @@ impl<T: EventListener, A: ActionContext<T>> Processor<T, A> {
 
             self.ctx.write_to_pty(content);
         } else {
-            self.ctx.mouse_mut().accumulated_scroll.y += new_scroll_y_px * multiplier;
+            // Use viewport renderer for smooth scrolling if available
+            if let Some(viewport_renderer) = self.ctx.viewport_renderer_mut() {
+                // Add smooth scrolling input to viewport renderer
+                viewport_renderer.add_scroll_input(new_scroll_y_px as f32 * multiplier as f32);
+                // Request continuous rendering for smooth animation
+                self.ctx.mark_dirty();
+            } else {
+                // Fallback to traditional line-based scrolling
+                self.ctx.mouse_mut().accumulated_scroll.y += new_scroll_y_px * multiplier;
 
-            let lines = (self.ctx.mouse().accumulated_scroll.y / height) as i32;
+                let lines = (self.ctx.mouse().accumulated_scroll.y / height) as i32;
 
-            if lines != 0 {
-                self.ctx.scroll(Scroll::Delta(lines));
+                if lines != 0 {
+                    self.ctx.scroll(Scroll::Delta(lines));
+                }
             }
         }
 

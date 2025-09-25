@@ -27,11 +27,13 @@ pub mod platform;
 pub mod rects;
 mod shader;
 mod text;
+pub mod viewport;
 
 pub use text::{GlyphCache, LoaderApi};
 
 use shader::ShaderVersion;
 use text::{Gles2Renderer, Glsl3Renderer, TextRenderer};
+use viewport::ViewportRenderer;
 
 /// Whether the OpenGL functions have been loaded.
 pub static GL_FUNS_LOADED: AtomicBool = AtomicBool::new(false);
@@ -89,6 +91,7 @@ enum TextRendererProvider {
 pub struct Renderer {
     text_renderer: TextRendererProvider,
     rect_renderer: RectRenderer,
+    viewport_renderer: ViewportRenderer,
     robustness: bool,
 }
 
@@ -171,7 +174,7 @@ impl Renderer {
             }
         }
 
-        Ok(Self { text_renderer, rect_renderer, robustness })
+        Ok(Self { text_renderer, rect_renderer, viewport_renderer: ViewportRenderer::new(), robustness })
     }
 
     pub fn draw_cells<I: Iterator<Item = RenderableCell>>(
@@ -346,6 +349,16 @@ impl Renderer {
             TextRendererProvider::Gles2(renderer) => renderer.resize(size_info),
             TextRendererProvider::Glsl3(renderer) => renderer.resize(size_info),
         }
+    }
+
+    /// Get immutable reference to viewport renderer.
+    pub fn viewport_renderer(&self) -> &ViewportRenderer {
+        &self.viewport_renderer
+    }
+
+    /// Get mutable reference to viewport renderer.
+    pub fn viewport_renderer_mut(&mut self) -> &mut ViewportRenderer {
+        &mut self.viewport_renderer
     }
 }
 

@@ -835,6 +835,13 @@ impl Display {
         // Make sure this window's OpenGL context is active.
         self.make_current();
 
+        // Update viewport renderer animations for smooth scrolling
+        let still_animating = self.renderer.viewport_renderer_mut().update_animations();
+        if still_animating {
+            // Continue requesting frames to keep animation smooth
+            self.request_frame(scheduler);
+        }
+
         self.renderer.clear(background_color, config.window_opacity());
         let mut lines = RenderLines::new();
 
@@ -1455,6 +1462,11 @@ impl Display {
         let event = Event::new(EventType::Frame, window_id);
 
         scheduler.schedule(event, swap_timeout, false, timer_id);
+    }
+
+    /// Get mutable reference to viewport renderer.
+    pub fn viewport_renderer_mut(&mut self) -> &mut crate::renderer::viewport::ViewportRenderer {
+        self.renderer.viewport_renderer_mut()
     }
 }
 
